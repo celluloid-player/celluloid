@@ -735,7 +735,10 @@ celluloid_mpv_init_gl(CelluloidMpv *mpv)
 	}
 	else
 	{
-		g_critical("Failed to initialize render context");
+		const gchar *reason = mpv_error_string(rc);
+
+		g_critical(	"Failed to initialize render context. Reason: %s",
+				reason );
 	}
 }
 
