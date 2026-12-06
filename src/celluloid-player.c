@@ -566,6 +566,7 @@ apply_default_options(CelluloidPlayer *player)
 			{"pause", "yes"},
 			{"ytdl", "yes"},
 			{"ytdl-raw-options", "yes-playlist="},
+			{"load-context-menu", "no"},
 			{"load-scripts", "no"},
 			{"script-opts", script_opts_string},
 			{"osd-bar", "no"},
