@@ -709,7 +709,7 @@ connect_signals(CelluloidController *controller)
 				G_BINDING_DEFAULT );
 	g_object_bind_property(	controller->model, "fullscreen",
 				controller->view, "fullscreened",
-				G_BINDING_BIDIRECTIONAL );
+				G_BINDING_DEFAULT );
 	g_object_bind_property(	controller->model, "window-maximized",
 				controller->view, "maximized",
 				G_BINDING_BIDIRECTIONAL );
@@ -1357,9 +1357,10 @@ static void
 fullscreen_button_handler(GtkButton *button, gpointer data)
 {
 	CelluloidView *view = CELLULOID_CONTROLLER(data)->view;
+	CelluloidModel *model = CELLULOID_CONTROLLER(data)->model;
 	const gboolean fullscreen = gtk_window_is_fullscreen(GTK_WINDOW(view));
 
-	g_object_set(view, "fullscreened", !fullscreen, NULL);
+	g_object_set(model, "fullscreen", !fullscreen, NULL);
 }
 
 static void
