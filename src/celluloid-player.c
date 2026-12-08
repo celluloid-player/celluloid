@@ -579,6 +579,16 @@ apply_default_options(CelluloidPlayer *player)
 			{"screenshot-directory", screenshot_dir},
 			{"screenshot-template", "%f-%P"},
 			{"slang", "auto"},
+
+			// According to the libmpv documentation, the render
+			// update callback will block before the value of
+			// video-timing-offset. This significantly reduces
+			// smoothness at low frame rates. Setting it to 0 can
+			// fix this issue. For this to work, video-sync must
+			// also be set to audio.
+			{"video-timing-offset", "0"},
+			{"video-sync", "audio"},
+
 			{NULL, NULL} };
 
 	for(gint i = 0; options[i].name; i++)
