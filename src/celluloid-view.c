@@ -20,6 +20,7 @@
 #include <glib/gi18n.h>
 #include <gdk/gdk.h>
 #include <adwaita.h>
+#include <math.h>
 
 #ifdef GDK_WINDOWING_WAYLAND
 #include <gdk/wayland/gdkwayland.h>
@@ -1743,8 +1744,13 @@ celluloid_view_move(	CelluloidView *view,
 void
 celluloid_view_resize_video_area(CelluloidView *view, gint width, gint height)
 {
+	GdkSurface *surface = gtk_widget_get_surface(view);
+	const gdouble scale = gdk_surface_get_scale(surface);
+
 	celluloid_main_window_resize_video_area
-		(CELLULOID_MAIN_WINDOW(view), width, height);
+		(	CELLULOID_MAIN_WINDOW(view),
+			(gint)round(width / scale),
+			(gint)round(height / scale) );
 }
 
 void

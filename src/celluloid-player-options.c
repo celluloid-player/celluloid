@@ -19,6 +19,7 @@
 #include <gdk/gdk.h>
 #include <glib.h>
 #include <glib-object.h>
+#include <math.h>
 #include <string.h>
 #include <mpv/client.h>
 
@@ -79,15 +80,16 @@ get_monitor_geometry(CelluloidMainWindow *window)
 {
 	GdkRectangle result;
 	GdkSurface *surface =	gtk_widget_get_surface(window);
-	gint scale_factor = 	gdk_surface_get_scale_factor(surface);
+	const gdouble scale =	gdk_surface_get_scale(surface);
 	GdkDisplay *display =	gdk_surface_get_display(surface);
 	GdkMonitor *monitor =	gdk_display_get_monitor_at_surface
 				(display, surface);
 
 	gdk_monitor_get_geometry(monitor, &result);
 
-	result.width /= scale_factor;
-	result.height /= scale_factor;
+	/* Convert GTK's logical monitor size to device pixels for mpv. */
+	result.width = (gint)round(result.width * scale);
+	result.height = (gint)round(result.height * scale);
 
 	return result;
 }

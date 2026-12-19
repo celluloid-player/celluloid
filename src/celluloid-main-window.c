@@ -317,8 +317,13 @@ size_allocate(GtkWidget *widget, gint width, gint height, gint baseline)
 	GTK_WIDGET_CLASS(celluloid_main_window_parent_class)
 		->size_allocate(widget, width, height, baseline);
 
-	celluloid_video_area_get_offset
-		(video_area, &priv->width_offset, &priv->height_offset);
+	/* A resize signal during allocation may already have accounted for
+	 * window decorations. Keep that correction until it is applied. */
+	if(!priv->resize_tag)
+	{
+		celluloid_video_area_get_offset
+			(video_area, &priv->width_offset, &priv->height_offset);
+	}
 }
 
 static void
@@ -336,21 +341,24 @@ resize_video_area_finalize(	GtkWidget *widget,
 	gint target_width = priv->resize_target[0];
 	gint target_height = priv->resize_target[1];
 	const gint scale = gdk_surface_get_scale_factor(surface);
+	GtkWidget *window = GTK_WIDGET(wnd);
+	graphene_rect_t bounds;
 
 	g_signal_handlers_disconnect_by_func
 		(widget, resize_video_area_finalize, data);
 
 	gdk_monitor_get_geometry(monitor, &monitor_geom);
 
-	/* Adjust resize offset */
+	/* The first resize may still refer to the previous allocation. */
 	if((width / scale != target_width || height / scale != target_height)
 	&& (	target_width < monitor_geom.width &&
 		target_height < monitor_geom.height )
 	&& !gtk_window_is_maximized(GTK_WINDOW(wnd))
-	&& !gtk_window_is_fullscreen(GTK_WINDOW(wnd)))
+	&& !gtk_window_is_fullscreen(GTK_WINDOW(wnd))
+	&& gtk_widget_compute_bounds(window, window, &bounds))
 	{
-		priv->width_offset += target_width - width / scale;
-		priv->height_offset += target_height - height / scale;
+		priv->width_offset = (gint)bounds.size.width - width / scale;
+		priv->height_offset = (gint)bounds.size.height - height / scale;
 
 		g_source_clear(&priv->resize_tag);
 		priv->resize_tag = g_idle_add_full(	G_PRIORITY_HIGH_IDLE,

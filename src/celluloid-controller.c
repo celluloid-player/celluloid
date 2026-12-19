@@ -1022,27 +1022,18 @@ static void
 window_scale_handler(GObject *object, GParamSpec *pspec, gpointer data)
 {
 	CelluloidController *controller = data;
-	gint64 video_width = 1;
-	gint64 video_height = 1;
-	gint width = 1;
-	gint height = 1;
 	gdouble window_scale = 1.0;
-	gdouble new_window_scale = 1.0;
 
-	celluloid_model_get_video_geometry
-		(controller->model, &video_width, &video_height);
-	celluloid_view_get_video_area_geometry
-		(controller->view, &width, &height);
+	g_object_get(object, "window-scale", &window_scale, NULL);
 
-	g_object_get(object, "window-scale", &new_window_scale, NULL);
-
-	window_scale = MIN(	width/(gdouble)video_width,
-				height/(gdouble)video_height );
-
-	if(window_scale > 0.0 && ABS(window_scale-new_window_scale) > 0.0001)
+	/* A resize reported to mpv may already be outdated when the
+	 * corresponding property change arrives. */
+	if(ABS(window_scale-controller->reported_window_scale) > 0.0001)
 	{
-		celluloid_controller_autofit(data, new_window_scale);
+		celluloid_controller_autofit(controller, window_scale);
 	}
+
+	controller->reported_window_scale = 0.0;
 }
 
 static void
@@ -1185,8 +1176,8 @@ update_window_scale(gpointer data)
 {
 	gpointer *params = data;
 	CelluloidController *controller = CELLULOID_CONTROLLER(params[0]);
-	gint64 video_width = 1;
-	gint64 video_height = 1;
+	gint64 video_width = 0;
+	gint64 video_height = 0;
 	gint width = 1;
 	gint height = 1;
 	gdouble window_scale = 0;
@@ -1197,16 +1188,25 @@ update_window_scale(gpointer data)
 	celluloid_view_get_video_area_geometry
 		(controller->view, &width, &height);
 
-	new_window_scale = MIN(	width/(gdouble)video_width,
-				height/(gdouble)video_height );
+	if(video_width > 0 && video_height > 0)
+	{
+		GdkSurface *surface = gtk_widget_get_surface(controller->view);
+
+		new_window_scale = gdk_surface_get_scale(surface) *
+			MIN(width/(gdouble)video_width, height/(gdouble)video_height);
+	}
+
 	g_object_get(controller->model, "window-scale", &window_scale, NULL);
 
-	if(ABS(window_scale-new_window_scale) > 0.0001)
+	if(new_window_scale > 0.0 && ABS(window_scale-new_window_scale) > 0.0001)
 	{
-		g_object_set(	controller->model,
-				"window-scale",
-				new_window_scale,
-				NULL );
+		controller->reported_window_scale = new_window_scale;
+
+		/* Don't carry the fitted size over to the next file. */
+		celluloid_mpv_set_property(	CELLULOID_MPV(controller->model),
+						"file-local-options/window-scale",
+						MPV_FORMAT_DOUBLE,
+						&new_window_scale );
 	}
 
 	// Clear event source ID for the timeout
@@ -1536,16 +1536,15 @@ celluloid_controller_autofit(	CelluloidController *controller,
 	g_object_get(G_OBJECT(controller->model), "vid", &vid, NULL);
 	celluloid_model_get_video_geometry(controller->model, &width, &height);
 
-	if(vid && strncmp(vid, "no", 3) != 0 && width >= 0 && width >= 0)
+	if(vid && strncmp(vid, "no", 3) != 0 && width > 0 && height > 0)
 	{
 		gint new_width = (gint)(multiplier*(gdouble)width);
 		gint new_height = (gint)(multiplier*(gdouble)height);
-		gint scale = celluloid_view_get_scale_factor(controller->view);
 
 		g_debug("Resizing window to %dx%d", new_width, new_height);
 		celluloid_view_resize_video_area(	controller->view,
-							new_width/scale,
-							new_height/scale );
+							new_width,
+							new_height );
 	}
 
 	g_free(vid);

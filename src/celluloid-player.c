@@ -341,7 +341,7 @@ mpv_event_notify(CelluloidMpv *mpv, gint event_id, gpointer event_data)
 	}
 	else if(event_id == MPV_EVENT_VIDEO_RECONFIG)
 	{
-		if(priv->new_file)
+		if(priv->new_file && priv->loaded)
 		{
 			g_signal_emit_by_name(CELLULOID_PLAYER(mpv), "autofit");
 		}

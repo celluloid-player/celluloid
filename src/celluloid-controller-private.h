@@ -56,6 +56,7 @@ struct _CelluloidController
 	gint64 target_playlist_pos;
 	guint update_seekbar_id;
 	guint resize_timeout_tag;
+	gdouble reported_window_scale;
 	GBinding *skip_buttons_binding;
 	GSettings *settings;
 	CelluloidMpris *mpris;
