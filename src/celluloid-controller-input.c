@@ -43,6 +43,9 @@ get_full_keystr(guint keyval, GdkModifierType state);
 static void
 mouse_up(CelluloidController *controller, const guint button);
 
+static void
+set_mouse_position(CelluloidController *controller, gdouble x, gdouble y);
+
 static gboolean
 key_pressed_handler(	GtkEventControllerKey *key_controller,
 			guint keyval,
@@ -163,6 +166,20 @@ mouse_up(CelluloidController *controller, const guint button)
 	g_free(name);
 }
 
+static void
+set_mouse_position(CelluloidController *controller, gdouble x, gdouble y)
+{
+	if(controller->model)
+	{
+		const gint scale =
+			celluloid_view_get_scale_factor(controller->view);
+
+		celluloid_model_mouse(	controller->model,
+					(gint)(x * (gdouble)scale),
+					(gint)(y * (gdouble)scale) );
+	}
+}
+
 static gboolean
 key_pressed_handler(	GtkEventControllerKey *key_controller,
 			guint keyval,
@@ -227,6 +244,7 @@ button_pressed_handler(	GtkGestureSingle *gesture,
 		gchar *button_name =
 			g_strdup_printf("MOUSE_BTN%u", button_number - 1);
 
+		set_mouse_position(controller, x, y);
 		celluloid_model_key_down(controller->model, button_name);
 		g_free(button_name);
 
@@ -257,7 +275,10 @@ button_released_handler(	GtkGestureSingle *gesture,
 
 	if(button > 0)
 	{
-		mouse_up(CELLULOID_CONTROLLER(data), button);
+		CelluloidController *controller = CELLULOID_CONTROLLER(data);
+
+		set_mouse_position(controller, x, y);
+		mouse_up(controller, button);
 	}
 }
 
@@ -267,12 +288,7 @@ mouse_move_handler(	GtkEventControllerMotion *motion_controller,
 			gdouble y,
 			gpointer data )
 {
-	CelluloidController *controller = data;
-
-	if(controller->model)
-	{
-		celluloid_model_mouse(controller->model, (gint)x, (gint)y);
-	}
+	set_mouse_position(CELLULOID_CONTROLLER(data), x, y);
 
 	return FALSE;
 }
