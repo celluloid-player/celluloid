@@ -77,7 +77,7 @@ button_released_handler(	GtkGestureSingle *gesture,
 static void
 button_stopped_handler(GtkGestureSingle *gesture, gpointer data);
 
-static gboolean
+static void
 mouse_move_handler(	GtkEventControllerMotion *motion_controller,
 			gdouble x,
 			gdouble y,
@@ -282,15 +282,13 @@ button_released_handler(	GtkGestureSingle *gesture,
 	}
 }
 
-static gboolean
+static void
 mouse_move_handler(	GtkEventControllerMotion *motion_controller,
 			gdouble x,
 			gdouble y,
 			gpointer data )
 {
 	set_mouse_position(CELLULOID_CONTROLLER(data), x, y);
-
-	return FALSE;
 }
 
 static gboolean
@@ -392,6 +390,10 @@ celluloid_controller_input_connect_signals(CelluloidController *controller)
 	gtk_widget_add_controller
 		(GTK_WIDGET(stack), GTK_EVENT_CONTROLLER(motion_controller));
 
+	g_signal_connect(	motion_controller,
+				"enter",
+				G_CALLBACK(mouse_move_handler),
+				controller );
 	g_signal_connect(	motion_controller,
 				"motion",
 				G_CALLBACK(mouse_move_handler),
