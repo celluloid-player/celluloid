@@ -288,6 +288,16 @@ motion_handler(	GtkEventControllerMotion *controller,
 	const gint trough_start = range_rect.x + margin;
 	const gint trough_length = range_rect.width - 2 * margin;
 
+	// The slider centre can only travel the trough length minus the
+	// slider width, so map the pointer over that range. Using the
+	// full trough length offsets the tooltip time near the ends.
+	gint slider_start = 0;
+	gint slider_end = 0;
+	gtk_range_get_slider_range(range, &slider_start, &slider_end);
+	const gint slider_width = MAX(0, slider_end - slider_start);
+	const gint travel_start = trough_start + slider_width / 2;
+	const gint travel_length = MAX(1, trough_length - slider_width);
+
 	x = CLAMP(x, trough_start, trough_start + trough_length);
 
 	graphene_point_t popover_offset =
@@ -320,7 +330,9 @@ motion_handler(	GtkEventControllerMotion *controller,
 	const gdouble page_size = gtk_adjustment_get_page_size(adjustment);
 
 	const gdouble progress =
-		((gint)x - trough_start) / (gdouble)trough_length;
+		CLAMP(	((gint)x - travel_start) / (gdouble)travel_length,
+			0.0,
+			1.0 );
 	const gdouble time =
 		lower + progress * (upper - lower - page_size);
 	gchar *time_text =
